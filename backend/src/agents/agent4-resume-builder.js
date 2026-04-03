@@ -10,6 +10,14 @@ export async function buildTailoredResume({
   newSkillsFromPhases,
   originalSkills,
 }) {
+  console.log('\n========================================');
+  console.log('📄 RESUME BUILDER - Agent 4');
+  console.log('========================================');
+  console.log(`🎯 Target Job: ${targetJobTitle}`);
+  console.log(`📋 Original Skills: ${originalSkills?.length || 0} skills`);
+  console.log(`✨ New Skills Learned: ${newSkillsFromPhases?.length || 0} skills`);
+  console.log('========================================\n');
+
   const prompt = `You are an expert resume writer and ATS (Applicant Tracking System) specialist.
 
 **Task:** Rewrite and tailor the following resume for the target job, incorporating the new skills the candidate has learned. Make it ATS-optimized and highlight the newly added skills.
@@ -41,19 +49,64 @@ Return ONLY valid JSON (no markdown, no code blocks) with this exact structure:
 
 JSON:`;
 
-  const text = await generateContent(prompt);
-  const cleaned = text.replace(/```json?\s*|\s*```/g, '').trim();
+  console.log('🤖 Step 1: Sending request to Gemini AI...');
+  
   try {
+    const text = await generateContent(prompt);
+    console.log(`✅ Step 2: Received AI response (${text.length} characters)`);
+    
+    console.log('🔍 Step 3: Parsing JSON response...');
+    
+    // Clean up the response - remove markdown code blocks if present
+    let cleaned = text.trim();
+    
+    // Remove markdown code blocks
+    cleaned = cleaned.replace(/```json\s*/g, '');
+    cleaned = cleaned.replace(/```\s*/g, '');
+    cleaned = cleaned.trim();
+    
+    // Try to find JSON object in the response
+    const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      cleaned = jsonMatch[0];
+      console.log('✅ Found JSON object in response');
+    }
+    
+    console.log('📝 Attempting to parse JSON...');
     const parsed = JSON.parse(cleaned);
+    
+    console.log('✅ Step 4: JSON parsed successfully');
+    console.log(`   Resume length: ${parsed.tailoredResume?.length || 0} characters`);
+    console.log(`   Highlights: ${parsed.highlights?.length || 0} items`);
+    console.log(`   ATS Score: ${parsed.score || 'N/A'}`);
+    
+    // Process the resume text
     if (parsed.tailoredResume && typeof parsed.tailoredResume === 'string') {
       parsed.tailoredResume = parsed.tailoredResume.replace(/\\n/g, '\n');
     }
-    return {
+    
+    const result = {
       tailoredResume: parsed.tailoredResume || '',
       highlights: Array.isArray(parsed.highlights) ? parsed.highlights : [],
       score: typeof parsed.score === 'number' ? Math.min(100, Math.max(0, parsed.score)) : 75,
     };
+    
+    console.log('\n✅ Resume generation completed successfully!');
+    console.log('========================================\n');
+    
+    return result;
+    
   } catch (e) {
+    console.error('\n❌ Error in resume generation:');
+    console.error(`   Error type: ${e.name}`);
+    console.error(`   Error message: ${e.message}`);
+    
+    if (e instanceof SyntaxError) {
+      console.error('   This is a JSON parsing error');
+      console.error('   The AI response may not be valid JSON');
+    }
+    
+    console.error('========================================\n');
     throw new Error('Failed to generate tailored resume. Please try again.');
   }
 }

@@ -247,12 +247,18 @@ export default function JobSearchView({ onBack }) {
             {searchLoading ? (
               <div className="loading-jobs">
                 <Loader2 size={32} className="spin" />
-                <p>Finding jobs that match your profile…</p>
+                <p>Searching for real, active job listings on the internet...</p>
+                <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>
+                  This may take a moment as we scan LinkedIn, Indeed, and Glassdoor
+                </p>
               </div>
             ) : jobs.length === 0 ? (
               <div className="no-jobs">
                 <Briefcase size={48} />
-                <p>No jobs found. Try updating your resume or check back later.</p>
+                <p>No active job listings found at this moment.</p>
+                <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+                  We only show real, active jobs from the internet. Try refreshing or check back later.
+                </p>
               </div>
             ) : (
               <div className="jobs-grid">
@@ -270,6 +276,11 @@ export default function JobSearchView({ onBack }) {
                       </span>
                     </div>
                     <div className="job-meta">
+                      {job.experienceLevel && (
+                        <span className={`job-meta-item experience-level ${job.experienceLevel === 'Entry Level' ? 'entry-level' : 'experienced-level'}`}>
+                          <Briefcase size={16} /> {job.experienceLevel}
+                        </span>
+                      )}
                       {job.location && (
                         <span className="job-meta-item">
                           <MapPin size={16} /> {job.location}
